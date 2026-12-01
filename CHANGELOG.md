@@ -1,12 +1,22 @@
 # Changelog
 
-This repo also publishes GitHub Releases. This file is the repo-root release surface for operators who want the recent release arc without leaving the checkout.
+LCM Ledger is Benjamin Wittorf’s fork of Hermes-LCM by Stephen Schoettler and contributors. Hermes-LCM supplied the lossless archive, summary tree and retrieval tools. The stable releases below describe what Ledger changed. [Upstream project](https://github.com/stephenschoettler/hermes-lcm) · [Original Ledger storage changes in upstream PR #589](https://github.com/stephenschoettler/hermes-lcm/pull/589)
+
+## v1.1.1 - 2026-12-01
+
+- Add Local E5 as an optional multilingual semantic search provider. Its CPU worker uses model files on the local machine and exits after each request. For long summaries, recall can return the matching passage and its character offsets.
+- Add opt-in background indexing for newly archived message text from every role, including short replies and tool results, and for new leaf summaries. Ledger saves progress per archive and resumes after a restart.
+- Automatic indexing starts at the archive position recorded on first activation. Use the backfill commands for older history. Both embeddings and automatic indexing are disabled by default.
+
+[Setup and backfill](docs/embeddings-setup.md#keep-new-archive-text-searchable-automatically) · [Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.1) · [Changes since 1.1.0](https://github.com/ben-wf/hermes-lcm-ledger/compare/v1.1.0...v1.1.1)
 
 ## v1.1.0 - 2026-11-27
 
-- Reconcile competing writers before appending a replayed session history.
+- Serialize reconciliation and append when two Hermes instances ingest overlapping history for the same session. This prevents a second writer from appending the same replay again and preserves genuine repeated messages.
 - Support optional shared storage for identical tool responses of 256 bytes or more. Conversion preserves message IDs, timestamps, full-text search and citation offsets.
 - Add a copy-and-verify conversion tool. Existing archives upgrade in place in their original format until explicitly converted.
+
+[Conversion and rollback](docs/operator-guide.md#compact-a-ledger-archive) · [Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.0) · [Changes since 1.0.0](https://github.com/ben-wf/hermes-lcm-ledger/compare/v1.0.0...v1.1.0)
 
 ## v1.0.0 - 2026-11-27
 
@@ -14,10 +24,15 @@ First stable release of LCM Ledger. It promotes the RC2 runtime and archive
 format. Existing Ledger users can upgrade in place with the same `lcm.db`,
 profile settings and `lcm` context engine.
 
+- **Hermes integration.** Install and update Ledger through the Hermes plugin manager. Ledger registers public turn hooks and exposes effective profile settings in Desktop, including the source of each value. CI covers macOS and Linux on Python 3.14.
+- **Concurrent storage on macOS/APFS.** Agent clones share storage connections while keeping separate session state. Ledger coordinates SQLite access, checkpoints and backup rotation so ingestion and full-text recall can continue during online backups.
+- **Recoverable compaction.** Ledger saves each leaf summary and its restart checkpoint together. Context assembly can find higher-level summaries beyond the first 1,000 nodes in long sessions.
+- **Verifiable recall.** Full-text retrieval decodes fewer messages and returns source excerpts with character offsets into the archived text.
+
 In a 7.5 GB synthetic archive on Apple Silicon, 489 lookups during online
 backups returned all 4,942 expected source excerpts with the default
 eight-second recall budget. All six backups passed the restore checks.
-[Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.0.0)
+[Release notes and benchmark details](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.0.0) · [Changes from the incorporated upstream commit](https://github.com/ben-wf/hermes-lcm-ledger/compare/707e408695ce4d209e826cb6da5582f0c5db8e02...v1.0.0)
 
 ## v0.1.0-rc.2 - 2026-11-27
 
@@ -32,7 +47,11 @@ First LCM Ledger candidate. Includes PR #589, public turn-hook registration
 and synchronized message-store backup and close. Earlier entries below
 document the upstream project.
 
-## Unreleased
+## Upstream history
+
+The following entries come from Hermes-LCM before the Ledger fork. Its release-candidate version numbers belong to that project.
+
+## Unreleased (upstream at the fork point)
 
 ### Fixed
 

@@ -118,7 +118,7 @@ Typical output:
 
 ```text
 Plugins (1):
-  ✓ hermes-lcm-ledger v1.1.0 (15 tools)
+  ✓ hermes-lcm-ledger v1.1.1 (15 tools)
 
 Provider Plugins:
   Context Engine: lcm

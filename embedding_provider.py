@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import queue
+import subprocess
 import threading
 import time
 import urllib.error
@@ -1514,6 +1515,59 @@ class OllamaProvider(_ResilientProvider):
         )[0]
 
 
+class PassageVector(list):
+    """A summary vector plus the individual source spans to publish atomically."""
+
+    def __init__(self, vector, spans):
+        super().__init__(vector)
+        self.spans = spans
+
+
+class LocalE5Provider:
+    provider_id = "local-e5"
+    dim = 384
+
+    def __init__(self, model, timeout):
+        if model != "intfloat/multilingual-e5-small":
+            raise ProviderUnavailable("local-e5 requires intfloat/multilingual-e5-small")
+        self.model_id = model
+        self.timeout = timeout
+        home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
+        self.python = home / "tools/recherchezugang/venv/bin/python"
+        self.model_dir = home / "cache/recherchezugang/models/e5"
+
+    def _request(self, texts, kind, timeout):
+        worker = Path(__file__).with_name("local_e5_worker.py")
+        try:
+            completed = subprocess.run(
+                [str(self.python), "-I", "-B", str(worker), str(self.model_dir)],
+                input=json.dumps({"texts": texts, "kind": kind}), text=True,
+                capture_output=True, timeout=timeout, check=True,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise EmbeddingProviderError(f"Local E5 worker failed: {exc}") from exc
+        return json.loads(completed.stdout)
+
+    def embed_query_interactive(self, text, *, timeout):
+        return self._request([text], "query", min(timeout, self.timeout))[0]["mean"]
+
+    def embed_query(self, text):
+        return self.embed_query_interactive(text, timeout=self.timeout)
+
+    def embed_document_batches(self, texts, *, before_dispatch=None):
+        # Bound worker memory and renew the backfill lease between requests.
+        for start in range(0, len(texts), 2):
+            batch = list(texts[start:start + 2])
+            indexes = tuple(range(start, start + len(batch)))
+            if before_dispatch:
+                before_dispatch(indexes)
+            rows = self._request(batch, "document", self.timeout)
+            yield EmbeddedDocumentBatch(indexes, tuple(PassageVector(r["mean"], r["spans"]) for r in rows))
+
+    def embed_documents(self, texts):
+        return [v for batch in self.embed_document_batches(texts) for v in batch.vectors]
+
+
 def _load_fastembed():
     """Import the optional dependency in one patchable location."""
     from fastembed import TextEmbedding
@@ -1737,6 +1791,8 @@ def resolve_provider(
                 getattr(config, "embedding_max_batch_items", _VOYAGE_MAX_BATCH_ITEMS)
             ),
         )
+    if provider == "local-e5":
+        return LocalE5Provider(model, timeout)
     if provider == "ollama":
         return OllamaProvider(
             model,
@@ -1749,7 +1805,7 @@ def resolve_provider(
             model, timeout=timeout, spend_guard=spend_guard
         )
     raise ProviderUnavailable(
-        f"Unsupported embedding provider {provider!r}; use voyage, ollama, or fastembed"
+        f"Unsupported embedding provider {provider!r}; use voyage, ollama, local-e5, or fastembed"
     )
 
 

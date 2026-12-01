@@ -1,8 +1,6 @@
 # Embeddings setup — free and local options
 
-Semantic and hybrid retrieval are **opt-in** and need an embedding provider. You have three good
-options, two of which cost nothing. If you configure nothing, nothing changes — retrieval stays
-FTS-only exactly as before.
+Semantic and hybrid retrieval are opt-in. Choose a provider for the index and query vectors.
 
 ## TL;DR
 
@@ -10,7 +8,14 @@ FTS-only exactly as before.
 |---|---|---|---|---|
 | Voyage AI | free tier (200M tokens for the voyage-4 group), then ~$0.02–0.12 per million tokens | yes (no credit card) | none | best quality, zero local footprint |
 | fastembed | $0 | no | `pip install fastembed` (ONNX, no torch) | local default — no accounts, no daemon |
+| Local E5 | $0 | no | offline multilingual E5 and a private Python runtime | short-lived CPU worker on a small Mac |
 | Ollama | $0 | no | Ollama app/daemon | you already run Ollama |
+
+### On-demand multilingual E5
+
+Set the provider to `local-e5` and the model to `intfloat/multilingual-e5-small`. This integration uses the profile's existing Recherchezugang Python environment at `tools/recherchezugang/venv/bin/python` (PyTorch, NumPy and Transformers) and the model files at `cache/recherchezugang/models/e5/`. The tested model revision is `614241f622f53c4eeff9890bdc4f31cfecc418b3`. Enable embeddings and allow enough query time for a cold start (e.g. 25 seconds). Run `/lcm embed warmup` and then `/lcm embed backfill --corpus summary --limit 100 --apply` for a pilot.
+
+The offline worker exits after each request. It uses two CPU threads and shares a per-user process lock with compatible Recherchezugang workers. Project indices are separate. Ledger stores overlapping passages of up to 512 model tokens with character offsets inside their parent summary. Summary search ranks by the best passage. Semantic results identify its node and its half-open range, `passage_start` through `passage_end`. Indexing proceeds on explicit backfill. The pilot searches the indexed subset.
 
 All providers feed the same store. Switching provider/model is one config change plus a backfill;
 each full identity keeps its own vectors, so switching **back** to a

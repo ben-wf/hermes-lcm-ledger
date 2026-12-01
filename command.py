@@ -2759,7 +2759,7 @@ def _embedding_warmup_text(engine) -> str:
             cost_note = (
                 "API usage may incur provider charges"
                 if provider.provider_id == "voyage"
-                else "local Ollama model; no per-call API charge"
+                else "local model; no per-call API charge"
             )
 
         dim = len(vector)
@@ -4531,7 +4531,7 @@ def _chunk_backfill_remaining(
 
 # Providers that embed on this machine and never transmit text off-box. The raw-
 # text consent gate on the chunk corpus is waived for these (F1).
-_LOCAL_EMBEDDING_PROVIDERS = frozenset({"fastembed", "ollama"})
+_LOCAL_EMBEDDING_PROVIDERS = frozenset({"fastembed", "ollama", "local-e5"})
 
 
 def _is_local_embedding_provider(provider_name: str) -> bool:

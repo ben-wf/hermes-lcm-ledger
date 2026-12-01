@@ -2949,6 +2949,15 @@ def _lcm_grep_full_text_with_deadline(
         }
 
 
+def _summary_passage(knn_results, node, chars):
+    span = getattr(knn_results, "passage_spans", {}).get(str(node.node_id))
+    if span is None:
+        return {"snippet": (node.summary or "")[:chars]}
+    start, end = span
+    return {"snippet": node.summary[start:min(end, start + chars)],
+            "passage_start": start, "passage_end": end}
+
+
 def _lcm_grep_embed_query(
     provider: Any, query: str, *, remaining_s: float
 ) -> list[float]:
@@ -3296,7 +3305,7 @@ def _lcm_grep_semantic(
             "depth": f"d{node.depth}",
             "node_id": node.node_id,
             "session_id": node.session_id,
-            "snippet": node.summary[:_LCM_GREP_SEMANTIC_SNIPPET_CHARS],
+            **_summary_passage(knn_results, node, _LCM_GREP_SEMANTIC_SNIPPET_CHARS),
             "token_count": node.token_count,
             "expand_hint": node.expand_hint,
             "earliest_at": node.earliest_at,
@@ -3434,6 +3443,9 @@ def _lcm_grep_hybrid(
             # its exact house snippet/provenance. Preserve the latter as the base.
             sem_hit = semantic_by_identity[_hit_identity(entry["hit"])]
             entry["hit"].setdefault("semantic_snippet", sem_hit.get("snippet", ""))
+            if "passage_start" in sem_hit:
+                entry["hit"]["semantic_passage_start"] = sem_hit["passage_start"]
+                entry["hit"]["semantic_passage_end"] = sem_hit["passage_end"]
 
     results: list[dict[str, Any]] = []
     for entry in ordered[:limit]:
@@ -4436,7 +4448,7 @@ def _lcm_recall_summary_arm(
             "store_id": source_store_id,
             "session_id": node.session_id,
             "timestamp": node.latest_at or node.created_at or 0,
-            "snippet": (node.summary or "")[:_LCM_RECALL_SNIPPET_CHARS],
+            **_summary_passage(knn_results, node, _LCM_RECALL_SNIPPET_CHARS),
             "from_current_session": bool(current) and node.session_id == current,
         }
         hit["expand_hint"] = _lcm_recall_summary_expand_hint(hit)
@@ -5027,6 +5039,8 @@ def _lcm_recall(args: Dict[str, Any], readers: ExitStack, **kwargs) -> str:
         }
         if hit.get("kind") == "summary":
             item["node_id"] = hit.get("node_id")
+            if "passage_start" in hit:
+                item.update(passage_start=hit["passage_start"], passage_end=hit["passage_end"])
             if hit.get("store_id") is not None:
                 item["store_id"] = hit.get("store_id")
         else:

@@ -35,8 +35,8 @@ def test_dependency_contract_validator_accepts_repository():
     )
 
     assert result.returncode == 0, result.stderr
-    assert "dependency contract valid: version 1.0.6" in result.stdout
-    assert "10 external imports declared" in result.stdout
+    assert "dependency contract valid: version 1.0.7" in result.stdout
+    assert "12 external imports declared" in result.stdout
 
 
 def test_dependency_assurance_documentation_matches_contract_version():
@@ -495,9 +495,9 @@ def test_dependency_contract_accepts_declared_direct_import_attribute_uses(
     [
         ("import numpy as _np\n_np.matrix([1])\n", "numpy", "numpy.matrix", 2),
         (
-            "import numpy as _np\n_np.linalg.norm([1])\n",
+            "import numpy as _np\n_np.linalg.det([1])\n",
             "numpy",
-            "numpy.linalg.norm",
+            "numpy.linalg.det",
             2,
         ),
         (
@@ -940,7 +940,7 @@ def test_contract_records_host_ownership_versions_and_update_owner():
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
 
     assert contract["schema_version"] == 1
-    assert contract["contract_version"] == "1.0.6"
+    assert contract["contract_version"] == "1.0.7"
     assert contract["boundary"] == "host-owned"
     assert contract["imported_api_validation"] == "observed-coverage-only"
     assert contract["ownership"]["dependency_resolver"] == "Hermes Agent host environment"
@@ -963,6 +963,8 @@ def test_contract_records_host_ownership_versions_and_update_owner():
         "numpy",
         "regex",
         "tiktoken",
+        "torch",
+        "transformers",
         "yaml",
     }
     assert contract["external_imports"]["agent"]["availability"] == "required"

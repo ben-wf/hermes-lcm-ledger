@@ -9,6 +9,7 @@ Based on the LCM paper by Ehrlich & Blackman (Voltropy PBC, Feb 2026).
 import json
 import logging
 import os
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -370,9 +371,34 @@ def _make_command_handler(handle_lcm_command, engine, resolve_active_lcm_engine)
     return _handler
 
 
+def _registration_scope():
+    """Bind the settings for the profile directory selected by the Hermes plugin loader."""
+    try:
+        from agent.runtime_scope import bind_profile_scope
+        from agent.secret_scope import current_secret_scope, current_secret_scope_home, serves_routed_profile
+        from hermes_constants import get_hermes_home_override, get_routing_process_hermes_home, hermes_home_key
+    except ImportError:
+        # Standalone hosts without Hermes routing use their normal config reader.
+        return nullcontext()
+
+    owner = get_hermes_home_override()
+    if owner is None or not serves_routed_profile():
+        return nullcontext()
+    bound_home = current_secret_scope_home() or get_routing_process_hermes_home()
+    if current_secret_scope() is not None and hermes_home_key(bound_home) == hermes_home_key(owner):
+        return nullcontext()
+    # Discovery can run before secret-source plugins finish registering.
+    return bind_profile_scope(owner, hydrate_secrets=False)
+
+
 def register(ctx):
     """Plugin entry point — register the LCM context engine and tools."""
-    from .config import LCMConfig, slash_command_setting
+    with _registration_scope():
+        _register(ctx)
+
+
+def _register(ctx):
+    from .config import LCMConfig, hermes_profile_home, slash_command_setting
     from .engine import LCMEngine, resolve_active_lcm_engine
     from .schemas import (
         LCM_GREP,
@@ -394,16 +420,7 @@ def register(ctx):
 
     config = LCMConfig.from_env()
 
-    # Resolve hermes_home for profile-scoped storage
-    hermes_home = ""
-    try:
-        from hermes_cli.config import get_hermes_home
-        hermes_home = str(get_hermes_home())
-    except Exception:
-        import os
-        hermes_home = os.environ.get("HERMES_HOME", os.path.expanduser("~/.hermes"))
-
-    engine = LCMEngine(config=config, hermes_home=hermes_home)
+    engine = LCMEngine(config=config, hermes_home=str(hermes_profile_home()))
 
     # Register as the context engine (replaces ContextCompressor)
     ctx.register_context_engine(engine)

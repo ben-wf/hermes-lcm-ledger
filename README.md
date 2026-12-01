@@ -49,7 +49,7 @@ hermes config get context.engine
 
 In the new session, ask Hermes to run `lcm_status`. Its runtime identity
 shows the plugin name, version and database path. The stable release is
-**hermes-lcm-ledger v1.1.1 (15 tools)**. [Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.1) · [Ledger changelog](CHANGELOG.md)
+**hermes-lcm-ledger v1.1.2 (15 tools)**. [Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.2) · [Ledger changelog](CHANGELOG.md)
 
 ### Compact an existing Ledger archive
 

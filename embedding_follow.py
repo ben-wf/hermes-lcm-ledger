@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+from contextvars import copy_context
 import fcntl
 import logging
 from pathlib import Path
@@ -157,5 +158,5 @@ def start_following(path, config):
                 more = False
             delay = 1 if more else _INTERVAL
 
-    threading.Thread(target=run, daemon=True, name="lcm-local-embedding-follow").start()
+    threading.Thread(target=copy_context().run, args=(run,), daemon=True, name="lcm-local-embedding-follow").start()
     return stop

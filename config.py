@@ -138,14 +138,16 @@ def _config_bool_disabled(value) -> bool:
     return False
 
 
-def _hermes_config_path() -> Path:
+def hermes_profile_home() -> Path:
     try:
         from hermes_cli.config import get_hermes_home
     except ImportError:
-        home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
-    else:
-        home = get_hermes_home()
-    return home / "config.yaml"
+        return Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
+    return Path(get_hermes_home())
+
+
+def _hermes_config_path() -> Path:
+    return hermes_profile_home() / "config.yaml"
 
 
 def _load_hermes_config_yaml() -> dict[str, Any]:

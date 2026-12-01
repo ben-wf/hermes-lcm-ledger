@@ -2,6 +2,13 @@
 
 LCM Ledger is Benjamin Wittorf’s fork of Hermes-LCM by Stephen Schoettler and contributors. Hermes-LCM supplied the lossless archive, summary tree and retrieval tools. The stable releases below describe what Ledger changed. [Upstream project](https://github.com/stephenschoettler/hermes-lcm) · [Original Ledger storage changes in upstream PR #589](https://github.com/stephenschoettler/hermes-lcm/pull/589)
 
+## v1.1.2 - 2026-12-01
+
+- Fix Ledger registration when the Hermes multiplexer selects a profile directory before binding its settings. Ledger uses the selected profile for initialization and preserves an existing matching scope.
+- Resolve the Local E5 worker and model paths in the same profile for searches and automatic indexing. The background indexer carries its registration context into its worker thread.
+
+[Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.2) · [Changes since 1.1.1](https://github.com/ben-wf/hermes-lcm-ledger/compare/v1.1.1...v1.1.2)
+
 ## v1.1.1 - 2026-12-01
 
 - Add Local E5 as an optional multilingual semantic search provider. Its CPU worker uses model files on the local machine and exits after each request. For long summaries, recall can return the matching passage and its character offsets.

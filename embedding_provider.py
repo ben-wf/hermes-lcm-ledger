@@ -23,7 +23,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Protocol, Sequence
 
-from .config import LCMConfig
+from .config import LCMConfig, hermes_profile_home
 from .tokens import count_tokens
 
 logger = logging.getLogger(__name__)
@@ -1532,7 +1532,7 @@ class LocalE5Provider:
             raise ProviderUnavailable("local-e5 requires intfloat/multilingual-e5-small")
         self.model_id = model
         self.timeout = timeout
-        home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
+        home = hermes_profile_home()
         self.python = home / "tools/lcm-e5/venv/bin/python"
         self.model_dir = home / "cache/lcm-e5/model"
 

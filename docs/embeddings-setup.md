@@ -8,14 +8,8 @@ Semantic and hybrid retrieval are opt-in. Choose a provider for the index and qu
 |---|---|---|---|---|
 | Voyage AI | free tier (200M tokens for the voyage-4 group), then ~$0.02–0.12 per million tokens | yes (no credit card) | none | best quality, zero local footprint |
 | fastembed | $0 | no | `pip install fastembed` (ONNX, no torch) | local default — no accounts, no daemon |
-| Local E5 | $0 | no | offline multilingual E5 and a private Python runtime | short-lived CPU worker on a small Mac |
 | Ollama | $0 | no | Ollama app/daemon | you already run Ollama |
-
-### On-demand multilingual E5
-
-Set the provider to `local-e5` and the model to `intfloat/multilingual-e5-small`. This integration uses the profile's existing Recherchezugang Python environment at `tools/recherchezugang/venv/bin/python` (PyTorch, NumPy and Transformers) and the model files at `cache/recherchezugang/models/e5/`. The tested model revision is `614241f622f53c4eeff9890bdc4f31cfecc418b3`. Enable embeddings and allow enough query time for a cold start (e.g. 25 seconds). Run `/lcm embed warmup` and then `/lcm embed backfill --corpus summary --limit 100 --apply` for a pilot.
-
-The offline worker exits after each request. It uses two CPU threads and shares a per-user process lock with compatible Recherchezugang workers. Project indices are separate. Ledger stores overlapping passages of up to 512 model tokens with character offsets inside their parent summary. Summary search ranks by the best passage. Semantic results identify its node and its half-open range, `passage_start` through `passage_end`. Indexing proceeds on explicit backfill. The pilot searches the indexed subset.
+| Local E5 | $0 | no | Python environment and local E5 model files | multilingual search with an on-demand CPU worker |
 
 All providers feed the same store. Switching provider/model is one config change plus a backfill;
 each full identity keeps its own vectors, so switching **back** to a
@@ -103,6 +97,35 @@ batch or local model load is not aborted by the interactive query policy. The
 optional `LCM_EMBEDDING_BACKFILL_BUDGET_S` still caps the whole apply run
 between batches (`0`, the default, means no whole-run cap); the lease and
 post-call ownership CAS remain authoritative independently of both timeouts.
+
+## Option 4 — Local E5 (on-demand CPU worker)
+
+Choose `local-e5` if you want to run `intfloat/multilingual-e5-small` on your own machine. The worker loads the model for each request and exits afterwards. It uses two CPU threads. Summary search ranks passages of up to 512 model tokens and returns the matching character range in the original summary.
+
+Ledger looks for the worker interpreter at `tools/lcm-e5/venv/bin/python` and the model directory at `cache/lcm-e5/model`, both relative to the Hermes profile. If you already have a compatible environment and model, create symbolic links at those Ledger paths pointing to your existing directories. This also applies when upgrading an existing Local E5 installation. Keeping the same provider, model and weights preserves compatibility with existing index entries.
+
+For example, to prepare a fresh installation on macOS or Linux:
+
+```sh
+profile_dir="${HERMES_HOME:-$HOME/.hermes}"
+worker_dir="$profile_dir/tools/lcm-e5/venv"
+model_dir="$profile_dir/cache/lcm-e5/model"
+python3 -m venv "$worker_dir"
+"$worker_dir/bin/python" -m pip install torch numpy 'transformers>=4.57,<5' safetensors huggingface_hub
+"$worker_dir/bin/python" - "$model_dir" <<'PYTHON'
+import sys
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    "intfloat/multilingual-e5-small",
+    revision="614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    local_dir=sys.argv[1],
+    allow_patterns=["*.json", "model.safetensors", "sentencepiece.bpe.model"],
+)
+PYTHON
+```
+
+The example downloads the weights once. Indexing and querying then run offline. Enable embeddings, select provider `local-e5` and use model ID `intfloat/multilingual-e5-small`. For a cold start, try `LCM_EMBEDDING_QUERY_TIMEOUT_S=25` and adjust it to your machine. Run `/lcm embed warmup` to verify the setup. To try it on a small sample, run `/lcm embed backfill --corpus summary --limit 10 --apply`.
 
 ## What you get
 

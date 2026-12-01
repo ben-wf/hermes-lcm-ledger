@@ -1533,8 +1533,8 @@ class LocalE5Provider:
         self.model_id = model
         self.timeout = timeout
         home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
-        self.python = home / "tools/recherchezugang/venv/bin/python"
-        self.model_dir = home / "cache/recherchezugang/models/e5"
+        self.python = home / "tools/lcm-e5/venv/bin/python"
+        self.model_dir = home / "cache/lcm-e5/model"
 
     def _request(self, texts, kind, timeout):
         worker = Path(__file__).with_name("local_e5_worker.py")

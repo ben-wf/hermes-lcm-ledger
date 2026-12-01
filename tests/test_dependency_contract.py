@@ -959,6 +959,7 @@ def test_contract_records_host_ownership_versions_and_update_owner():
         "fastapi",
         "gateway",
         "hermes_cli",
+        "hermes_constants",
         "huggingface_hub",
         "numpy",
         "regex",

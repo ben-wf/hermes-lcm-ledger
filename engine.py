@@ -6831,6 +6831,9 @@ class LCMEngine(CompactionMixin, ResetStateMixin, ReconcileMixin, AuxiliarySessi
     # -- Lifecycle ---------------------------------------------------------
 
     def shutdown(self):
+        stop = getattr(self, "_embedding_follow_stop", None)
+        if stop is not None:
+            stop.set()
         self._unregister_active_engine_binding()
         if not getattr(self, "_owns_storage", True):
             return

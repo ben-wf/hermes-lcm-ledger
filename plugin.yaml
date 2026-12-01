@@ -279,6 +279,11 @@ config_schema:
     label: "Adaptive retrieval"
     description: "Enable the bounded single-turn retrieval controller and reusable evidence views."
     default: false
+  embedding_auto_index:
+    type: bool
+    label: "Automatically index new archive text"
+    description: "With local-e5, index new message text from every role and new leaf summaries in the background. Requires embedding warmup."
+    default: false
   embeddings_enabled:
     type: bool
     label: "Enable embeddings"

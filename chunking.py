@@ -167,7 +167,7 @@ def _make_chunk(store_id: int, chunk_index: int, text: str, start: int, end: int
     )
 
 
-def _full_chunks(store_id: int, text: str) -> list[Chunk]:
+def full_message_chunks(store_id: int, text: str) -> list[Chunk]:
     return [
         _make_chunk(store_id, index, text, start, end)
         for index, (start, end) in enumerate(_window_spans(text))
@@ -226,13 +226,13 @@ def chunk_message(
     if policy == "conversational":
         if not is_conversational_role or total_tokens < _MIN_CONVERSATIONAL_TOKENS:
             return []
-        return _full_chunks(store_id, text)
+        return full_message_chunks(store_id, text)
 
     if policy == "heads":
         if is_conversational_role:
             if total_tokens < _MIN_CONVERSATIONAL_TOKENS:
                 return []
-            return _full_chunks(store_id, text)
+            return full_message_chunks(store_id, text)
         if is_tool_role:
             return _head_and_error_chunks(store_id, text)
         return []
@@ -240,7 +240,7 @@ def chunk_message(
     # full: everything, with giant messages reduced to head + error chunks.
     if total_tokens > _FULL_PER_MESSAGE_TOKEN_CAP:
         return _head_and_error_chunks(store_id, text)
-    return _full_chunks(store_id, text)
+    return full_message_chunks(store_id, text)
 
 
 def group_by_store_id(store_ids: Iterable[Any]) -> list[list[int]]:

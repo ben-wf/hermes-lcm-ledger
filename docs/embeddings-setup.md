@@ -225,3 +225,11 @@ waived for them. Dry runs (no `--apply`) never send anything and never require t
 > only affects text stored *after* it was enabled. Turning it on does **not** retro-redact history
 > already in the store — that older raw text is still what gets sent to the provider during a chunk
 > backfill. Prefer a local provider for the chunk corpus if the history may contain secrets.
+
+## Keep new archive text searchable automatically
+
+For Local E5, run `/lcm embed warmup`, turn on **Automatically index new archive text** in Ledger settings (or set `LCM_EMBEDDING_AUTO_INDEX=true`), and restart Hermes. Embeddings must also be enabled. Ledger records the archive position on first activation. It checks for new rows roughly once a minute while Hermes is running and catches up from its saved position after a restart.
+
+This option embeds the stored text of new messages from every role, including short replies and tool results, along with new leaf summaries. Long messages are windowed. Empty bodies have no text to embed. Attachments and external files are included only to the extent their text is stored in the message body. The text is processed by the local worker. Each archive has its own progress markers. A failed batch is retried and completed entries are reused. Existing history can be added separately with the backfill commands.
+
+Use `lcm_recall` with `include="verbatim"` to find message passages across chats, or its default mixed search to include summaries. Exact-text search is available as soon as the message has been stored.

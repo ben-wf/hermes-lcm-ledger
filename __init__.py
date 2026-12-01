@@ -407,6 +407,10 @@ def register(ctx):
 
     # Register as the context engine (replaces ContextCompressor)
     ctx.register_context_engine(engine)
+    if (config.embeddings_enabled and config.embedding_auto_index
+            and config.embedding_provider == "local-e5" and str(engine._store.db_path) != ":memory:"):
+        from .embedding_follow import start_following
+        engine._embedding_follow_stop = start_following(engine._store.db_path, config)
 
     register_rpc = getattr(ctx, "register_rpc", None)
     if callable(register_rpc):

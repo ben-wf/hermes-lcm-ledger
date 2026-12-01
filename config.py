@@ -384,6 +384,7 @@ ENV_FIELD_SPECS: tuple[_EnvFieldSpec, ...] = (
     _EnvFieldSpec("summary_timeout_ms", "LCM_SUMMARY_TIMEOUT_MS", int),
     _EnvFieldSpec("expansion_timeout_ms", "LCM_EXPANSION_TIMEOUT_MS", int),
     _EnvFieldSpec("database_path", "LCM_DATABASE_PATH", str),
+    _EnvFieldSpec("embedding_auto_index", "LCM_EMBEDDING_AUTO_INDEX", bool),
     _EnvFieldSpec("embeddings_enabled", "LCM_EMBEDDINGS_ENABLED", bool),
     _EnvFieldSpec("rerank_enabled", "LCM_RERANK_ENABLED", bool),
     _EnvFieldSpec("recall_scan_rows", "LCM_RECALL_SCAN_ROWS", int),
@@ -614,6 +615,7 @@ class LCMConfig:
     database_path: str = ""       # empty = HERMES_HOME/lcm.db; LCM_DATABASE_PATH may override
 
     # -- Embeddings (default-off until a provider/model are configured) ---
+    embedding_auto_index: bool = False
     embeddings_enabled: bool = False
     # lcm_recall cross-encoder rerank stage (voyage rerank-2.5-lite over the top
     # fused candidates). Default-off: recall ships value on RRF order alone, and

@@ -3,8 +3,22 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
-RELEASE_VERSION = "1.1.2"
+RELEASE_VERSION = "1.1.3"
 RELEASE_NOTES = REPO_ROOT / ".github" / "release-notes" / f"v{RELEASE_VERSION}.md"
+
+
+def test_host_version_range_matches_contract_and_supported_releases():
+    import json
+
+    from packaging.specifiers import SpecifierSet
+    import yaml
+
+    manifest = yaml.safe_load((REPO_ROOT / "plugin.yaml").read_text())
+    contract = json.loads((REPO_ROOT / "dependency-contract.json").read_text())
+    allowed = SpecifierSet(manifest["requires_hermes"])
+    assert allowed == SpecifierSet(contract["supported_versions"]["hermes_agent"])
+    assert all(version in allowed for version in ("0.23.4", "0.23.6", "1.0.0"))
+    assert all(version not in allowed for version in ("0.23.3", "1.1.0"))
 
 
 def test_release_workflow_requires_curated_tag_specific_notes():

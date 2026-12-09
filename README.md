@@ -27,8 +27,7 @@ OpenClaw. For an interactive visualization of the LCM idea, see
 
 ## Quick start
 
-LCM Ledger runs on Hermes Agent 0.23.4 or later in the 0.x series with Python
-3.14. If this profile already uses Hermes-LCM, follow the [migration steps](#switching-from-hermes-lcm) first.
+LCM Ledger runs on Hermes Agent 0.23.4 through the 1.0.x series with Python 3.14. If this profile already uses Hermes-LCM, follow the [migration steps](#switching-from-hermes-lcm) first.
 
 Install and enable the plugin from GitHub, then select its context engine in
 the same Hermes profile.
@@ -49,7 +48,7 @@ hermes config get context.engine
 
 In the new session, ask Hermes to run `lcm_status`. Its runtime identity
 shows the plugin name, version and database path. The stable release is
-**hermes-lcm-ledger v1.1.2 (15 tools)**. [Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.2) · [Ledger changelog](CHANGELOG.md)
+**hermes-lcm-ledger v1.1.3 (15 tools)**. [Release notes](https://github.com/ben-wf/hermes-lcm-ledger/releases/tag/v1.1.3) · [Ledger changelog](CHANGELOG.md)
 
 ### Compact an existing Ledger archive
 

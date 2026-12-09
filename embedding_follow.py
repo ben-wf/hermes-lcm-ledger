@@ -82,7 +82,7 @@ def _follow_batch(store, provider, task, stop):
     # The provider streams small batches. Published spans survive interruption;
     # the cursor advances only after every corresponding source is accounted for.
     done = 0
-    for batch in provider.embed_document_batches([item[2] for item in work]):
+    for batch in provider.embed_follow_batches([item[2] for item in work]):
         if stop.is_set():
             return False
         with store._write_transaction():

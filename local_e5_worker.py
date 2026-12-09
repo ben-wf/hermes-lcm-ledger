@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -32,9 +33,22 @@ def passages(text, tokenizer, prefix):
         yield 0, len(text), prefix
 
 
+def _texts_for_request(job, requested_at):
+    """Stop between complete texts so an indexing pass yields the model lock."""
+    deadline = None
+    if "slice_seconds" in job:
+        deadline = min(time.monotonic() + job["slice_seconds"],
+                       requested_at + job["soft_timeout"])
+    for index, text in enumerate(job["texts"]):
+        if index and deadline is not None and time.monotonic() >= deadline:
+            return
+        yield text
+
+
 def main():
     directory = Path(sys.argv[1]).resolve(strict=True)
     job = json.load(sys.stdin)
+    requested_at = time.monotonic()
     lockdir = Path.home() / ".cache" / "hermes-local-e5"
     lockdir.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (lockdir / "worker.lock").open("a+b") as lock:
@@ -51,7 +65,7 @@ def main():
         prefix = {"query": "query: ", "document": "passage: "}[job["kind"]]
         results = []
         with torch.inference_mode():
-            for text in job["texts"]:
+            for text in _texts_for_request(job, requested_at):
                 spans = list(passages(text, tokenizer, prefix))
                 parts = []
                 for i in range(0, len(spans), 4):

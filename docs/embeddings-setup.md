@@ -100,7 +100,7 @@ post-call ownership CAS remain authoritative independently of both timeouts.
 
 ## Option 4 — Local E5 (on-demand CPU worker)
 
-Choose `local-e5` if you want to run `intfloat/multilingual-e5-small` on your own machine. The worker loads the model for each request and exits afterwards. It uses two CPU threads. Summary search ranks passages of up to 512 model tokens and returns the matching character range in the original summary.
+Choose `local-e5` if you want to run `intfloat/multilingual-e5-small` on your own machine. The worker loads the model for each request and exits afterwards. Automatic indexing shares one model load across up to 16 texts per request. It checks a short time budget between texts and finishes each text it starts. Interactive searches can acquire the same machine-wide lock between requests. It uses two CPU threads. Summary search ranks passages of up to 512 model tokens and returns the matching character range in the original summary.
 
 Ledger looks for the worker interpreter at `tools/lcm-e5/venv/bin/python` and the model directory at `cache/lcm-e5/model`, both relative to the Hermes profile. If you already have a compatible environment and model, create symbolic links at those Ledger paths pointing to your existing directories. This also applies when upgrading an existing Local E5 installation. Keeping the same provider, model and weights preserves compatibility with existing index entries.
 

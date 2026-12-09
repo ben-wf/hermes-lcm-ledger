@@ -1536,12 +1536,15 @@ class LocalE5Provider:
         self.python = home / "tools/lcm-e5/venv/bin/python"
         self.model_dir = home / "cache/lcm-e5/model"
 
-    def _request(self, texts, kind, timeout):
+    def _request(self, texts, kind, timeout, *, slice_seconds=None):
         worker = Path(__file__).with_name("local_e5_worker.py")
+        job = {"texts": texts, "kind": kind}
+        if slice_seconds is not None:
+            job.update(slice_seconds=slice_seconds, soft_timeout=timeout * 0.75)
         try:
             completed = subprocess.run(
                 [str(self.python), "-I", "-B", str(worker), str(self.model_dir)],
-                input=json.dumps({"texts": texts, "kind": kind}), text=True,
+                input=json.dumps(job), text=True,
                 capture_output=True, timeout=timeout, check=True,
             )
         except (OSError, subprocess.SubprocessError) as exc:
@@ -1563,6 +1566,27 @@ class LocalE5Provider:
                 before_dispatch(indexes)
             rows = self._request(batch, "document", self.timeout)
             yield EmbeddedDocumentBatch(indexes, tuple(PassageVector(r["mean"], r["spans"]) for r in rows))
+
+    def embed_follow_batches(self, texts):
+        """Amortize cold starts during catch-up without keeping an idle model."""
+        start = 0
+        while start < len(texts):
+            # Bound both IPC payload and result memory. An oversized individual
+            # document is still processed in full, in a request of its own.
+            end = start + 1
+            chars = len(texts[start])
+            while end < min(start + 16, len(texts)) and chars + len(texts[end]) <= 32768:
+                chars += len(texts[end])
+                end += 1
+            rows = self._request(texts[start:end], "document", self.timeout,
+                                 slice_seconds=min(3.0, self.timeout / 4))
+            if not isinstance(rows, list) or not 1 <= len(rows) <= end - start:
+                raise EmbeddingProviderError("Invalid local E5 indexing response")
+            stop = start + len(rows)
+            yield EmbeddedDocumentBatch(tuple(range(start, stop)), tuple(
+                PassageVector(row["mean"], row["spans"]) for row in rows
+            ))
+            start = stop
 
     def embed_documents(self, texts):
         return [v for batch in self.embed_document_batches(texts) for v in batch.vectors]

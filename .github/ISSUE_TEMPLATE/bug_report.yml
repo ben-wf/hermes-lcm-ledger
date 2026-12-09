@@ -44,7 +44,7 @@ body:
     attributes:
       label: Version and branch
       description: hermes-lcm-ledger version, branch, commit, or release tag.
-      placeholder: v1.1.3, main, or commit SHA
+      placeholder: v1.1.4, main, or commit SHA
     validations:
       required: true
 

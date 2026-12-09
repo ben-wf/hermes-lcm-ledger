@@ -22,7 +22,7 @@ def test_new_text_is_resumable_and_local(tmp_path, monkeypatch):
         provider_id = "local-e5"
         model_id = config.embedding_model
 
-        def embed_document_batches(self, texts):
+        def embed_follow_batches(self, texts):
             for i, text in enumerate(texts):
                 if text == "interrupt here" and calls.count(text) == 0:
                     calls.append(text)
@@ -56,3 +56,53 @@ def test_new_text_is_resumable_and_local(tmp_path, monkeypatch):
         messages.append("new", {"role": "user", "content": "local only"})
         follow.follow_once(path, config, stop)
         assert len(calls) == 6
+
+
+def test_local_follow_reuses_load_and_resumes_partial_responses(monkeypatch):
+    from hermes_lcm.embedding_provider import LocalE5Provider
+
+    p = LocalE5Provider("intfloat/multilingual-e5-small", 120)
+    requests = []
+
+    def request(texts, kind, timeout, *, slice_seconds):
+        requests.append(list(texts))
+        assert kind == "document" and slice_seconds == 3 and timeout == 120
+        # Simulate the worker yielding early to other callers.
+        return [{"mean": [1], "spans": [(0, len(t), [1])]} for t in texts[:3]]
+
+    monkeypatch.setattr(p, "_request", request)
+    texts = list(map(str, range(20))) + ["L" * 32769, "last"]
+    batches = list(p.embed_follow_batches(texts))
+    assert len(requests[0]) == 16
+    assert [i for b in batches for i in b.indexes] == list(range(len(texts)))
+    assert [v.spans[0][1] for b in batches for v in b.vectors] == list(map(len, texts))
+    assert requests[-2:] == [[texts[-2]], ["last"]]
+    assert list(p.embed_follow_batches([])) == []
+
+
+def test_local_follow_rejects_invalid_worker_progress(monkeypatch):
+    import pytest
+    from hermes_lcm.embedding_provider import LocalE5Provider, EmbeddingProviderError
+
+    p = LocalE5Provider("intfloat/multilingual-e5-small", 120)
+    for response in [[], [{}, {}], None]:
+        monkeypatch.setattr(p, "_request", lambda *a, **k: response)
+        with pytest.raises(EmbeddingProviderError):
+            list(p.embed_follow_batches(["one"]))
+
+
+def test_worker_yields_between_texts_and_always_completes_first(monkeypatch):
+    from hermes_lcm import local_e5_worker as worker
+
+    clock = [4.]
+    monkeypatch.setattr(worker.time, "monotonic", lambda: clock[0])
+    job = dict(texts=["a", "b", "c"], slice_seconds=3., soft_timeout=90.)
+    stream = worker._texts_for_request(job, requested_at=0.)
+    assert next(stream) == "a"
+    clock[0] += 2
+    assert next(stream) == "b"
+    clock[0] += 2
+    assert list(stream) == []
+    clock[0] = 100
+    assert list(worker._texts_for_request(job, 0.)) == ["a"]
+    assert list(worker._texts_for_request({"texts": job["texts"]}, 0.)) == job["texts"]

@@ -2,6 +2,10 @@
 
 LCM Ledger is Benjamin Wittorf’s fork of Hermes-LCM by Stephen Schoettler and contributors. Hermes-LCM supplied the lossless archive, summary tree and retrieval tools. The stable releases below describe what Ledger changed. [Upstream project](https://github.com/stephenschoettler/hermes-lcm) · [Original Ledger storage changes in upstream PR #589](https://github.com/stephenschoettler/hermes-lcm/pull/589)
 
+## v1.1.4 - 2026-12-09
+
+- Reuse the local E5 model across consecutive texts during automatic indexing. The worker releases the model between bounded requests and when idle. Existing vectors, archive coverage and progress markers are preserved.
+
 ## v1.1.3 - 2026-12-09
 
 - Allow Hermes Agent 1.0.x to load Ledger. Existing installations on Hermes 0.23.4 and later 0.x releases remain supported. Upgrading requires no archive conversion or reindexing.
